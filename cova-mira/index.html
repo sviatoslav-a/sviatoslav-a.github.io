@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<link rel="icon" href="data:,">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f6f6fb"><meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, noarchive, nofollow"><title>Cova-Mira · Студия анимации</title>
+<link rel="stylesheet" href="./studio.css?v=3c9fe2b44bd426">
+</head>
+<body class="waiting"><div id="splash" role="status">
+  <svg width="62" height="62" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#6246ce"/><path d="m10 27 10-15 10 15" stroke="#fff" stroke-width="3" fill="none"/><circle cx="10" cy="27" r="4" fill="#c0f3de"/><circle cx="30" cy="27" r="4" fill="#ffcc97"/><circle cx="20" cy="12" r="5" stroke="#fff" stroke-width="3" fill="#6246ce"/></svg>
+  <b>Cova-Mira</b><progress hidden id="introProgress" value="0"></progress>
+  <p id="introState">Открываю студию…</p>
+  <button hidden id="startAgain">Повторить</button>
+  <noscript>Для редактора нужен JavaScript.</noscript>
+</div>
+
+<header><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#6246ce"/><path d="m10 27 10-15 10 15" stroke="#fff" stroke-width="3" fill="none"/><circle cx="10" cy="27" r="4" fill="#c0f3de"/><circle cx="30" cy="27" r="4" fill="#ffcc97"/><circle cx="20" cy="12" r="5" stroke="#fff" stroke-width="3" fill="#6246ce"/></svg><h1>Cova-Mira</h1><p>Редактор поз</p></div>
+<p class="headerNote">835 спрайтов</p>
+<nav class="modes" aria-label="Просмотр">
+<button data-scene="pose" aria-pressed="true">Сцена</button>
+<button data-scene="parts">Детали</button>
+<button data-scene="source">Исходник</button>
+</nav></header>
+<div id="scEntry"><p><b>Редактор сцен</b> · Несколько персонажей в одном кадре</p>
+<button id="scReturn" hidden>Продолжить</button>
+<button id="scPresets" title="Открыть сценарий, черновик или проект"><svg><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Сценарии</button>
+<button id="scAdd" class="act" title="Добавить второго персонажа и записать общие кадры"><svg><path d="M12 4v16M4 12h16"/></svg>Персонаж</button></div>
+<main>
+<aside class="gallery"><div class="cap"><h3>Персонажи</h3><span id="position"></span></div><nav id="list" aria-label="Выбор образа"></nav></aside>
+<article class="canvasCard">
+<div class="row">
+<div class="shift"><button id="prev" aria-label="Предыдущий образ">‹</button><button id="next" aria-label="Следующий образ">›</button></div>
+<div class="who"><h2 id="name"></h2><p id="source"></p></div>
+<div class="tools hist" id="poseBar">
+<button id="undo" aria-label="Отменить" title="Отменить ⌘ Z"><svg viewBox="0 0 24 24"><path d="M4 10h10a6 6 0 0 1 0 12h-4M10 4l-6 6 6 6" transform="translate(0 -1)"/></svg></button>
+<button id="redo" aria-label="Повторить" title="Повторить ⇧ ⌘ Z"><svg viewBox="0 0 24 24"><path d="M20 10H10a6 6 0 0 0 0 12h4M14 4l6 6-6 6" transform="translate(0 -1)"/></svg></button>
+<button id="poseReset" title="Исходное положение · Esc" aria-label="Сбросить позу"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .9 7 M3.5 4v6h6"/></svg><span>Сбросить</span></button>
+</div></div>
+<div class="stage">
+<canvas width="1840" height="1300" id="board" tabindex="0" aria-label="Сцена. Перетащите деталь или нажмите сначала на деталь, затем на нужное место." aria-describedby="help"></canvas>
+<div class="stagehead" id="poseFloat">
+<span id="status"></span>
+<button id="handles" aria-pressed="true" title="Показать или скрыть точки захвата">
+<svg viewBox="0 0 24 24"><path d="m5 17 6-10 8 10"/><circle cx="5" cy="17" r="2.3"/><circle cx="11" cy="7" r="2.3"/><circle cx="19" cy="17" r="2.3"/></svg>Точки</button>
+<button id="exportPng" aria-label="Снимок позы в PNG" title="Сохранить прозрачный PNG"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/></svg>PNG</button>
+</div></div>
+<div id="guide">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l6 17 3.2-6.8 6.8-3.3L4 3zM14.5 14.5L21 21"/></svg>
+<p id="help" role="status">Загрузка персонажа…</p><button id="cancelTarget" hidden>Отмена</button>
+</div>
+<div id="tuneBar">
+<div id="precision">
+<label for="joint" class="sr">Выбранная деталь</label><select id="joint"></select>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 6M4 4v6h6M12 8v5l3 2"/></svg>
+<input id="jointAngle" type="range" aria-label="Поворот выбранной детали" step=".5" min="-180" max="180"><output id="jointValue">0°</output>
+<button id="zeroJoint" class="small" title="Повернуть деталь в исходное положение">0°</button>
+</div>
+<button id="otherBend" class="small" hidden title="Сменить направление локтя или колена">Сменить сгиб</button>
+<button id="unpin" class="small" hidden>Снять все крепления <b id="pinCount"></b></button>
+</div>
+<div id="sourceNote" hidden><p></p><p id="uncertainty"></p></div>
+</article>
+<div id="posePanel">
+<aside id="timeline">
+<div class="trackbar titlebar">
+<h3>Анимация</h3><span id="time" hidden>0,00 / 0,00 с</span>
+<button id="sample" title="Проиграть пример для этого образа">Пример</button></div>
+<div class="playbar"><button id="add" class="act" title="Запомнить позу · K">+ Кадр</button>
+<button id="play" title="Воспроизведение · Пробел">▶ Пуск</button></div>
+<p id="noKeys">Сохраните позу кнопкой «+ Кадр». Измените её и добавьте следующий кадр.</p>
+<div id="ruler" hidden><input type="range" id="scrub" min="0" max="0" step=".001" aria-label="Время анимации" value="0"></div>
+<div id="keys" aria-label="Ключевые кадры"></div>
+<div id="movieTools" hidden>
+<div id="keyOps">
+<div class="trackbar edits">
+<button id="updateKey" title="Заменить выбранный кадр позой на сцене">Заменить</button>
+<button id="moveLeft" aria-label="Сдвинуть кадр влево">←</button><button id="moveRight" aria-label="Сдвинуть кадр вправо">→</button>
+<button id="delKey" title="Удалить выбранный кадр">Удалить</button>
+</div>
+<div class="trackbar timings"><label class="timing" title="Переход к следующему кадру"><input type="number" id="timing" min=".04" max="60" step=".01" value=".5" aria-label="Время перехода в секундах"> с</label>
+<select id="ease" aria-label="Переход"><option value="smooth">Плавно</option><option value="linear">Ровно</option><option value="hold">Ступенькой</option></select></div>
+</div>
+<div class="trackbar looping">
+<label><input type="checkbox" id="loop" checked> Цикл</label>
+<button id="onion" aria-pressed="false" title="Показать полупрозрачный предыдущий кадр">След</button></div>
+</div>
+<div class="trackbar savebar">
+<button id="loadClip" title="Загрузить позу или анимацию из JSON"><svg viewBox="0 0 24 24"><path d="M3 18V5h6l3 3h9v3M3 19l3-8h16l-3 8z"/></svg>Открыть</button><button id="saveClip" title="Редактируемая анимация">JSON</button>
+<input type="file" id="clipFile" accept=".json,application/json" hidden>
+<button id="bake" title="Анимированный PNG или серия отдельных кадров">Экспорт</button></div>
+<div id="bakeBox" hidden>
+<div class="trackbar">
+<select id="outputType" aria-label="Формат"><option value="apng">Анимированный PNG</option><option value="zip">Серия PNG в ZIP</option></select>
+<select id="fps" aria-label="Частота"><option>12</option><option selected>24</option><option>30</option><option>60</option></select><span>кадр/с</span>
+<button class="act" id="bakeNow">Скачать</button><button id="cancelBake" hidden>Отмена</button>
+</div><p>920 × 650 · прозрачный фон</p>
+</div><p id="clipStatus" role="status"></p>
+</aside>
+<aside id="actions">
+<h3>Физика</h3>
+<div class="playbar" id="ragCommands">
+<button id="drop" title="Отпустить тело в свободное падение">Отпустить</button>
+<button id="jump">Подбросить</button>
+</div>
+<div class="playbar" id="ragLive" hidden><button id="pause">Пауза</button><button id="restore" title="Вернуться в позу до падения">Вернуть позу</button></div>
+<details id="liveControls">
+<summary>Настройки</summary>
+<label>Гравитация <input type="range" id="gravity" min="0" max="28" step=".5" value="12"><output id="g">12,0</output></label>
+<label>Деформация <input type="range" id="strength" min="0" max="150" value="100" step="5"><output id="strengthVal">100%</output></label>
+<label class="limits"><input type="checkbox" checked id="limits"> Ограничивать углы</label>
+<div class="trackbar">
+<button id="bones" aria-pressed="false">Каркас</button><button id="geo" aria-pressed="false">Коллайдеры</button>
+<button id="mesh" aria-pressed="false">Сетка</button>
+</div>
+<div class="playbar"><button id="model">Каркас JSON</button><button id="save">Поза JSON</button></div>
+</details>
+<details id="directions">
+<summary>Как двигать</summary>
+<ul><li>Перетащите фон или корпус, чтобы сдвинуть персонажа. Нажатие на фон переносит его в эту точку.</li>
+<li>Тяните кисть, стопу или предмет. Локоть и колено сгибаются сами.</li>
+<li>Потяните за лицо для наклона головы. Край волос, юбка, крылья и хвост гнутся. Нажатие на оранжевую точку снимает крепление.</li>
+<li>Можно нажать на деталь, отпустить и указать место вторым нажатием. Отмена — повторное нажатие там же или Esc.</li>
+<li>Для точного поворота выберите часть и двигайте ползунок под сценой. На клавиатуре доступно Shift с перетаскиванием.</li>
+<li>При падении нажмите на сцену, чтобы поймать позу. Для броска мышью потяните с Alt.</li></ul>
+</details>
+</aside>
+</div>
+<aside class="skin" id="skinPanel" hidden>
+<div class="cap"><h3>Спрайты</h3><span id="counter"></span></div>
+<label class="muted" for="slot">Деталь</label>
+<select id="slot" aria-label="Деталь"></select>
+<div class="file"><code id="expected"></code><span id="currentFile"></span></div>
+<input id="fileOne" type="file" accept="image/png" hidden>
+<input id="fileMany" type="file" accept="image/png" multiple hidden>
+<input id="fileSkin" type="file" accept=".json" hidden>
+<p id="feedback" role="status"></p>
+<div id="empty"><p>На этом звене сейчас нет спрайта. Здесь можно открыть свой PNG или вернуть исходный набор.</p></div>
+<div id="layerEdit" hidden>
+<canvas id="preview" width="520" height="354" aria-label="Опорные точки детали"></canvas>
+<div class="pair"><button id="point1">1 · Опора</button><button id="point2">2 · Ось</button></div>
+<p id="hint"></p>
+<label class="param">Масштаб<input type="range" id="gain" min="20" max="300" step="1"><output id="sizeVal"></output></label>
+<label class="param">Угол<input type="range" id="turn" min="-180" max="180" step="1"><output id="angleVal"></output></label>
+<div class="checks"><label><input type="checkbox" id="visible">Видно</label><label><input id="mirror" type="checkbox">Отразить</label></div>
+<div class="depth"><span id="stack"></span><button id="down" title="На слой ниже">−</button><button id="up" title="На слой выше">+</button></div>
+<div class="pair"><button id="fitReset">Сброс точек</button><button id="clearOne">Снять PNG</button></div>
+</div>
+<button id="downloadPart">Скачать деталь · PNG</button>
+<div class="bottom">
+
+<div class="pair" style="margin-top:6px"><button id="loadSkin">Открыть набор</button><button id="exportSkin">Сохранить набор</button></div>
+<details><summary>Замена деталей</summary><div class="pair" style="margin-top:8px"><button id="loadOne">Выбрать PNG</button><button id="loadMany">Набор PNG</button></div>
+<p>Один PNG заменяет выбранную деталь. Для нескольких файлов используйте имена из папки png этой модели. Стороны L и R указаны по исходному кадру.</p>
+<p>Чтобы сохранить изменения вместе с текстурами, скачайте набор перед сменой модели.</p></details>
+<button id="original">Вернуть исходный набор</button>
+</div>
+</aside>
+</main>
+<footer><p id="dynamics"></p><span>⌘ Z　Отменить　　 K　Добавить кадр　　 Пробел　Пуск</span></footer>
+<section id="studio" hidden aria-label="Редактор сцен">
+<div class="sTop sRow">
+ <button id="sBack" class="sGhost" title="Вернуться к отдельному персонажу" aria-label="К персонажу"><svg><path d="M14 5l-7 7 7 7M7 12h14"/></svg><span>К позе</span></button>
+ <div class="sTitle"><input id="sName" aria-label="Название проекта" maxlength="128" autocomplete="off"><small id="sSaved" aria-live="polite"></small></div>
+ <button id="sBrowse" aria-label="Сценарии и мои проекты" title="Сценарии и мои проекты"><svg><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg><span>Сценарии</span></button>
+ <button id="sSave" aria-label="Скачать проект" title="Скачать проект .scene.json"><svg><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></svg><span>Проект</span></button>
+ <button id="sExport" class="act"><svg><path d="M13 4h7v7m-9 2 9-9M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg>Экспорт</button>
+</div>
+<div class="sWorkspace">
+ <section class="sBox sLibrary">
+  <div class="sRow"><h3>На сцене <small id="sCount"></small></h3><button id="sAdd" class="act"><svg><path d="M12 4v16M4 12h16"/></svg>Персонаж</button></div>
+  <div class="sCast" id="sCast" aria-label="Слои сцены"></div>
+  <div class="sRow sMore"><button id="sText" title="Добавить реплику или надпись"><svg><path d="M4 8V5h16v3M12 5v14M8 19h8"/></svg>Текст</button>
+  <button id="sImage" title="Добавить изображение как предмет"><svg><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.4"/><path d="M4 17l5-4 3 2 4-5 5 6"/></svg>Картинка</button></div>
+ </section>
+ <section class="sBox sMain">
+  <div class="sTools sRow">
+   <button id="sUndo" aria-label="Отмена" title="Отменить ⌘ Z"><svg><path d="M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button><button id="sRedo" aria-label="Повтор" title="Повторить ⇧ ⌘ Z"><svg><path d="M15 5l6 6-6 6m6-6H10a6 6 0 0 0-6 6v2"/></svg></button>
+   <span id="sShot" class="sFlex"></span>
+   <button id="sSound" aria-label="Звук" title="Звук" aria-pressed="true"><svg><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="soundOn" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="soundOff" d="M17 10l5 5m0-5-5 5"/></svg></button>
+   <button id="sView" aria-label="Изменить масштаб просмотра" aria-pressed="false" title="Увеличить область редактирования без обрезки файла"><svg><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><path d="M9 12h6M12 9v6"/></svg><span>Крупнее</span></button>
+   <button id="sDots" title="Показать точки управления выбранного персонажа" aria-pressed="true"><svg><path d="m5 17 6-10 8 10"/><circle cx="5" cy="17" r="2.5"/><circle cx="11" cy="7" r="2.5"/><circle cx="19" cy="17" r="2.5"/></svg>Точки</button>
+  </div>
+  <div class="sStage" id="sHolder"><canvas id="sCanvas" width="1280" height="720" tabindex="0" aria-label="Сцена с персонажами. Тяните за тело или суставы"></canvas>
+    <div id="sLoading" hidden role="status">Загрузка сцены…</div>
+    <span id="sRec" hidden>● Запись</span>
+  </div>
+  <div class="sHelp sRow"><span class="sFlex" id="sHint" role="status"></span><button id="sCancel" hidden>Отменить</button><button id="sOther" hidden>Сменить сгиб</button><button id="sPropsJump" title="Настройки выбранного слоя">Свойства</button></div>
+ </section>
+ <div class="sInspector">
+  <section class="sBox sProps" id="sProps">
+   <div class="sBlockTitle sRow"><h3 class="sFlex" id="sActive">Слой</h3><button id="sVisible" aria-pressed="true">Виден</button><button id="sLocked" aria-pressed="false" aria-label="Закрепить слой" title="Закрепить слой"><svg><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg></button></div>
+   <div id="sLayerFields">
+    <div id="sTextOptions" hidden><textarea id="sCaption" rows="2" maxlength="3000" aria-label="Текст в кадре"></textarea><div class="sRow"><input id="sInk" aria-label="Цвет" type="color"><label><input type="checkbox" id="sOutline"> Обводка</label></div></div>
+    <label class="sRange">Размер<input type="range" id="sScale" min="10" max="300" step="1"><output id="sScaleV"></output></label>
+    <label class="sRange">Поворот<input type="range" id="sAngle" min="-180" max="180" step="1"><output id="sAngleV"></output></label>
+    <div class="sGroup"><button id="sMirror"><svg><path d="M12 3v18M3 17l5-10v10H3Zm18 0L16 7v10h5Z"/></svg>Отразить</button><button id="sCopy">Копия</button><button id="sRemove" title="Убрать со сцены" aria-label="Убрать со сцены"><svg><path d="M4 6h16m-11 0V3h6v3m-9 0 1 15h10l1-15m-8 4v7m4-7v7"/></svg></button></div>
+    <div class="sGroup"><button id="sAbove">↑ Выше</button><button id="sBelow">↓ Ниже</button></div>
+    <div class="sGroup" id="sActorTools"><button id="sChange">Другой образ</button><button id="sReset">Сбросить позу</button></div>
+    <div class="sRow" id="sCelOptions" hidden><label><input id="sTag" type="checkbox"> Имя из ролика</label><button id="sFree">Полный каркас</button></div>
+    <button id="sPins" hidden>Снять крепления ткани</button>
+    <button id="sDub" title="Записать движение этого слоя с начала поверх готовой сцены. Движения остальных сохранятся." hidden><svg><path d="M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Записать слой поверх</button>
+    <details id="sFine"><summary>Точные настройки</summary>
+     <div class="sGroup"><label>X <input type="number" id="sX" step="1"></label><label>Y <input type="number" id="sY" step="1"></label></div>
+     <label class="sRange">Видимость<input id="sOpacity" type="range" min="0" max="100"><output id="sOpacityV"></output></label>
+     <div id="sAngles"><select id="sBone" aria-label="Кость"></select><label class="sRange">Угол<input type="range" id="sJoint" step=".5"><output id="sJointV"></output></label></div>
+     <button id="sAcross" title="Применить сдвиг, масштаб и поворот этого слоя ко всем ключам">Перенести правку во все кадры</button>
+    </details>
+   </div>
+  </section>
+  <section class="sBox sSettings">
+   <details id="sSetPanel"><summary>Фон и камера</summary>
+    <div class="sRow"><input type="color" id="sColor" value="#edf0ff" aria-label="Цвет фона"><button id="sBgFile">Свой фон</button><button id="sClearBg">Прозрачный</button></div>
+    <div class="sRow"><button id="sSets">Фоны</button><button id="sRestoreBg">Исходный</button><button id="sBgAll">На все кадры</button></div>
+    <label class="sRange">Камера<input id="sZoom" type="range" min="30" max="400" step="1"><output id="sZoomV"></output></label>
+    <div class="sGroup"><label>X <input id="sPanX" type="number" step="1"></label><label>Y <input type="number" id="sPanY" step="1"></label></div>
+    <div class="sGroup"><button id="sResetCam">Сбросить камеру</button><button id="sCamAll">На все кадры</button></div>
+    <label class="sRow">Холст<select id="sRatio" class="sFlex"><option value="1280x720">16∶9 · 1280 × 720</option><option value="720x1280">9∶16 · 720 × 1280</option><option value="1080x1080">1∶1 · 1080 × 1080</option><option value="920x650">920 × 650</option><option value="1920x1080">Full HD · 1920 × 1080</option></select></label>
+   </details>
+   <details id="sAudioPanel"><summary>Звуковая дорожка</summary>
+    <p id="sTrackName"></p>
+    <div class="sGroup"><button id="sAudioFile">Выбрать звук</button><button id="sNoAudio">Убрать</button></div>
+    <div id="sAudioOptions">
+    <label class="sRange">Громкость<input id="sVolume" type="range" min="0" max="100"><output id="sVolumeV"></output></label>
+    <label class="sRow">Начало, с<input type="number" id="sDelay" step=".01" min="-7200" max="7200"></label>
+    </div>
+   </details>
+  </section>
+ </div>
+ <section class="sBox sTimebox">
+  <div class="sRow sTransport">
+   <div class="sJog sRow"><button id="sPlay" class="sCircle" aria-label="Пуск" title="Воспроизвести · Пробел"><svg><path d="M7 4v16l13-8z" fill="currentColor"/></svg></button>
+   <button id="sPrev" title="Предыдущая поза · ←" aria-label="Предыдущая поза"><svg><path d="M6 5v14m12-14-9 7 9 7z"/></svg></button>
+   <button id="sNext" title="Следующая поза · →" aria-label="Следующая поза"><svg><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button>
+   <output id="sClock" class="sClock"></output>
+   <button id="sLoop" title="Повторять" aria-label="Повторять" aria-pressed="false"><svg><path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3m0 6 3-3M20 13v2a3 3 0 0 1-3 3H5l3 3m0-6-3 3"/></svg></button>
+   <button id="sOnion" title="Показать предыдущий кадр полупрозрачно" aria-pressed="false" aria-label="Предыдущий кадр полупрозрачно"><svg><rect x="4" y="4" width="12" height="12" rx="2"/><rect x="8" y="8" width="12" height="12" rx="2"/></svg></button>
+   </div><input id="sRuler" type="range" aria-label="Перемотка" min="0" max="10" step=".001"><div class="sRow sCapture"><button id="sRecord" aria-label="Запись всех слоёв" title="Записать движения всех слоёв при перетаскивании" aria-pressed="false"><i></i><span>Запись</span></button>
+   <button id="sReplace" title="Обновить выбранный кадр">Обновить</button>
+   <button id="sKey" class="act" title="Снимок всех слоёв · K"><svg><path d="M12 4v16M4 12h16"/></svg>Кадр</button></div>
+  </div>
+  <div id="sKeys" aria-label="Ключевые кадры" tabindex="0"></div>
+  <div id="sEmpty">Нажмите «+ Кадр», чтобы записать позы всех персонажей. Передвиньте их и добавьте следующий кадр.</div>
+  <div id="sTiming" class="sRow"><span id="sOrdinal"></span>
+   <label><input id="sDuration" type="number" min=".01" max="3600" step="any" value="0.5" aria-label="Длительность кадра, сек"> с</label>
+   <select id="sEase" aria-label="Переход к следующему кадру"><option value="smooth">Плавно</option><option value="linear">Равномерно</option><option value="hold" title="Удерживать позу до следующего кадра">Без перехода</option></select>
+   <button id="sLeft" title="Переместить кадр влево" aria-label="Кадр влево">←</button><button id="sRight" title="Переместить кадр вправо" aria-label="Кадр вправо">→</button>
+   <button id="sDelete" aria-label="Удалить кадр" title="Удалить кадр"><svg><path d="M4 6h16m-11 0V3h6v3m-9 0 1 15h10l1-15m-8 4v7m4-7v7"/></svg></button>
+   <div id="sFrameTools" class="sRow">
+    <button id="sBackOne" title="На кадр назад · ," aria-label="На один кадр видео назад"><svg><path d="M14.5 5L7.5 12l7 7"/></svg></button>
+    <output id="sPosition" aria-label="Номер кадра видео" title="Текущий кадр видео"></output>
+    <button id="sForthOne" title="На кадр вперёд · ." aria-label="На один кадр видео вперёд"><svg><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="sCut" title="Поставьте курсор внутри позы и разделите её, сохранив длительность · X"><svg><path d="M9 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0zm0 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM8 9l13 10M8 15l4-3m3-2 6-5"/></svg>Разделить</button>
+   </div>
+   <span class="sFlex" id="sNotice" role="status"></span>
+  </div>
+ </section>
+</div>
+</section>
+<dialog id="sDialog"><div class="sRow sDialogTop"><h2 id="sDialogTitle" class="sFlex">Сценарии</h2><button id="sClose" aria-label="Закрыть"><svg><path d="M6 6l12 12M6 18L18 6"/></svg></button></div><div id="sContent"></div></dialog>
+<input type="file" hidden id="sOpenFile" accept=".json,application/json">
+<input type="file" hidden id="sVisualFile" accept=".png,.jpg,.jpeg,.webp">
+<input type="file" hidden id="sMusicFile" accept="audio/wav,audio/x-wav,audio/mpeg,audio/mp4,audio/ogg,audio/webm,.m4a">
+<audio hidden id="sTrack" preload="auto"></audio>
+
+<div id="appBar">
+ <div id="mark"></div>
+ <button id="pickTitle" title="Выбрать персонажа"><img alt=""><span></span></button>
+ <div id="projectLink"></div>
+ <div class="grow"></div>
+ <div id="mobileHistory"></div>
+ <div id="headTools"></div>
+</div>
+<nav id="handTools" aria-label="Инструменты"></nav>
+<dialog id="smallMenu" aria-labelledby="menuTitle">
+ <div class="menuTitle"><h2 id="menuTitle">Ещё</h2><button id="hideSmallMenu" aria-label="Закрыть"></button></div>
+ <div id="menuBody"></div>
+</dialog>
+<section id="faceTool" aria-label="Мимика" hidden>
+ <div id="faceWait" role="status">Собираю палитру…</div>
+ <div id="faceReady" hidden>
+  <div id="faceTop">
+   <button id="faceAvatar" aria-label="Приблизить лицо"><canvas width="200" height="200"></canvas></button>
+   <div class="grow">
+    <div id="faceName"></div>
+    <button id="faceSource"></button>
+   </div>
+   <button id="faceUndo" aria-label="Восстановить исходное лицо"></button>
+  </div>
+  <div id="faceTabs" role="group" aria-label="Часть лица"></div>
+  <div id="faceLine">
+   <div id="faceSides" role="group" aria-label="Сторона на рисунке"></div>
+   <button class="grow" id="faceLabel" aria-label="Выбрать набор вырезок"></button>
+   <button id="faceFav"></button>
+   <button id="faceSearch"></button>
+   <button id="faceTune"></button>
+  </div>
+  <div id="faceFind" hidden>
+    <input id="faceQuery" type="search" aria-label="Поиск по эмоции или номеру видео" placeholder="Эмоция или № ролика">
+    <select id="faceCollection" aria-label="Какие вырезки показать">
+     <option value="top">Подборка</option>
+     <option value="near">Похожие образы</option>
+     <option value="video">Из ролика</option>
+     <option value="fav">Избранное</option>
+     <option value="all">Весь архив</option>
+    </select>
+  </div>
+  <div id="faceGrid" tabindex="0" role="group" aria-label="Вырезки из оригинальных видео"></div>
+  <div id="faceParams" hidden>
+   <div id="faceMessage"></div>
+   <div id="faceSliders"></div>
+   <div class="faceActions">
+    <button id="faceMirror"></button><button id="faceClear"></button><button id="faceRevert"></button><button id="faceCenter"></button>
+   </div>
+  </div>
+  <div id="faceFoot">
+   <button id="faceOne"></button>
+   <button id="faceScope"></button>
+   <button id="faceRewind"></button>
+  </div>
+ </div>
+</section>
+<div id="faceClose" hidden><canvas id="facePhoto" width="600" height="540" aria-label="Лицо крупным планом. Коснитесь глаза, брови или рта для выбора. Потяните для перемещения." title="Нажмите на деталь или потяните её"></canvas></div>
+<button id="zoomFace" hidden></button>
+<dialog id="faceInfo" aria-labelledby="faceInfoTitle">
+ <div class="menuTitle"><h2 id="faceInfoTitle">Вырезка из ролика</h2><button id="faceInfoClose"></button></div>
+ <div id="faceDetails"></div>
+</dialog>
+
+<div id="sToast" role="status" hidden></div>
+<script src="./boot.js?v=e06c916de23a15" data-entry="./app.js?v=d9db86ddc85229" defer></script>
+</body></html>
